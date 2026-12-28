@@ -357,7 +357,14 @@ func TestPenaltyWarnings(t *testing.T) {
 	}
 	mustJob(t, b, JobInput{ID: "N2", Tech: "T2", Type: "Installation", Closed: "2026-11-04"})
 	mustJob(t, b, JobInput{ID: "N3", Tech: "T2", Type: "Repair", Closed: "2026-11-05"})
-	// earnings 650, penalties 300: 46%, under 50%.
+	// earnings 650, penalties 300: 46%, over the 3% default (Code on Wages s.19(4) fines cap).
+	if New().Settings.WarnPenaltyBP != 300 {
+		t.Fatalf("default warning %s, want 3%%", New().Settings.WarnPenaltyBP)
+	}
+	if s := slip(t, b, "T2", "2026-11"); !s.OverWarn || s.Negative {
+		t.Fatalf("46%% not flagged at the 3%% default: %+v", s)
+	}
+	b.Settings.WarnPenaltyBP = 5000
 	if s := slip(t, b, "T2", "2026-11"); s.OverWarn || s.Negative {
 		t.Fatalf("%+v", s)
 	}
@@ -454,5 +461,41 @@ func TestCallbackWindowEdge(t *testing.T) {
 	}
 	if s := slip(t, b, "T2", "2026-11"); s.Penalties != 20000 {
 		t.Fatalf("penalties %s", s.Penalties)
+	}
+}
+
+// A callback on a no-show job is not a second penalty: there was no work to come back to.
+func TestCallbackOnNoShowIsNotPenalisedTwice(t *testing.T) {
+	b := setup(t)
+	mustJob(t, b, JobInput{ID: "NS1", Tech: "T2", Type: "Repair", Closed: "2026-11-10", NoShow: true})
+	if _, _, err := b.RecordCallback(CallbackInput{JobID: "NS1", Date: "2026-11-11", Note: "nobody came"}, clock); err != nil {
+		t.Fatal(err)
+	}
+	s := slip(t, b, "T2", "2026-11")
+	if s.Penalties != 30000 || len(s.Notes) == 0 || !strings.Contains(strings.Join(s.Notes, " "), "no-show") {
+		t.Fatalf("penalties %s, notes %v: want only the 300.00 no-show penalty and a note", s.Penalties, s.Notes)
+	}
+}
+
+// A job corrected to close after its callback must not charge "-5 days after" as a penalty.
+func TestCallbackBeforeCorrectedCloseDateIsAProblem(t *testing.T) {
+	b := setup(t)
+	e := mustJob(t, b, JobInput{ID: "C1", Tech: "T2", Type: "Repair", Closed: "2026-11-02"})
+	if _, _, err := b.RecordCallback(CallbackInput{JobID: "C1", Date: "2026-11-05"}, clock); err != nil {
+		t.Fatal(err)
+	}
+	j, err := b.ParseJob(JobInput{ID: "C1", Tech: "T2", Type: "Repair", Closed: "2026-11-10"}, Today(clock))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := b.RecordJob(j, e.Seq, "actually closed on the 10th", clock); err != nil {
+		t.Fatal(err)
+	}
+	s := slip(t, b, "T2", "2026-11")
+	if s.Penalties != 0 || !s.Incomplete() {
+		t.Fatalf("penalties %s, problems %v: want no penalty and the slip held as incomplete", s.Penalties, s.Problems)
+	}
+	if _, err := b.Issue("T2", "2026-11", clock); err == nil {
+		t.Fatal("issued a slip with a callback dated before its job")
 	}
 }

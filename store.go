@@ -44,9 +44,14 @@ func OpenStore(path string) (*Store, error) {
 	if len(raw) == 0 {
 		return nil, fmt.Errorf("the data file %s is empty: put your backup copy in its place, or delete the file to start a new book", absolute)
 	}
-	loaded := payout.New()
+	loaded := &payout.Book{}
 	if err := json.Unmarshal(raw, loaded); err != nil {
 		return nil, fmt.Errorf("the data file %s is cut off or damaged (%v): put your backup copy in its place; nothing has been changed", absolute, err)
+	}
+	// Every book this tool saves has a currency. Without one the file is some
+	// other JSON ("{}", "null", another tool's data) and the first save would overwrite it.
+	if loaded.Settings.Currency == "" {
+		return nil, fmt.Errorf("the data file %s is not this tool's pay book (it has no settings): check the -data path or put your backup copy in its place; nothing has been changed", absolute)
 	}
 	loaded.Normalise()
 	s.book = loaded

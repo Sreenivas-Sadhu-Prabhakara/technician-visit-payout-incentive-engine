@@ -172,9 +172,9 @@ func (b *Book) callbackLines(s *Slip, t Technician) {
 		})
 		r := b.RuleFor(job.Closed)
 		penalised := -1
-		if r != nil {
+		if r != nil && !job.NoShow {
 			for i, c := range list {
-				if c.c.Date.DaysAfter(job.Closed) <= r.CallbackWindowDays {
+				if d := c.c.Date.DaysAfter(job.Closed); d >= 0 && d <= r.CallbackWindowDays {
 					penalised = i
 					break
 				}
@@ -189,6 +189,10 @@ func (b *Book) callbackLines(s *Slip, t Technician) {
 			switch {
 			case r == nil:
 				s.Problems = append(s.Problems, fmt.Sprintf("Callback on job %s (%s): the job closed on %s, before any pay rules took effect, so whether a penalty applies is not worked out.", job.ID, c.c.Date, job.Closed))
+			case days < 0: // the job's close date was corrected to after the callback
+				s.Problems = append(s.Problems, fmt.Sprintf("Callback on job %s is dated %s, before the job's current close date of %s, so whether a penalty applies is not worked out. Void the callback, or correct the job's close date.", job.ID, c.c.Date, job.Closed))
+			case job.NoShow:
+				s.Notes = append(s.Notes, fmt.Sprintf("Callback on job %s on %s: no callback penalty, because the job is a no-show and its no-show penalty already applies.", job.ID, c.c.Date))
 			case i == penalised:
 				s.Lines = append(s.Lines, Line{Date: c.c.Date, JobID: job.ID, What: "Callback penalty",
 					How:   fmt.Sprintf("customer called back %d day(s) after the job closed on %s; within the %d-day window of rules v%d, which governed the job", days, job.Closed, r.CallbackWindowDays, r.Version),

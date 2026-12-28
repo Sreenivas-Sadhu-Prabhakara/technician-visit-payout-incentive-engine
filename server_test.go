@@ -167,7 +167,8 @@ func TestCrossSiteWritesRefused(t *testing.T) {
 // Trap 23: an empty or cut-off data file is refused, never opened as empty.
 func TestDamagedFileRefused(t *testing.T) {
 	dir := t.TempDir()
-	for name, content := range map[string]string{"empty.json": "", "cut.json": `{"settings":{"firm":"x"},"entries":[{"seq":1,`} {
+	for name, content := range map[string]string{"empty.json": "", "cut.json": `{"settings":{"firm":"x"},"entries":[{"seq":1,`,
+		"null.json": "null", "bare.json": "{}", "other-tool.json": `{"jobs":[{"id":"J1"}]}`} {
 		p := filepath.Join(dir, name)
 		if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
 			t.Fatal(err)

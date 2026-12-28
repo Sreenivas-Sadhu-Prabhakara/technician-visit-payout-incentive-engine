@@ -30,7 +30,7 @@ type Settings struct {
 	Firm     string `json:"firm"`
 	Currency string `json:"currency"` // INR or PHP; fixed once a rule set exists
 	// WarnPenaltyBP flags a slip whose penalties exceed this share of its
-	// earnings. 0 turns the flag off. See the README for why 50% is offered.
+	// earnings. 0 turns the flag off. See the README for why 3% is offered.
 	WarnPenaltyBP BP `json:"warnPenaltyBP"`
 }
 
@@ -124,7 +124,8 @@ type Issued struct {
 
 // New is an empty book.
 func New() *Book {
-	return &Book{Settings: Settings{Currency: "INR", WarnPenaltyBP: 5000}}
+	// 3%: India's Code on Wages s.19(4) cap on fines in a wage period (README).
+	return &Book{Settings: Settings{Currency: "INR", WarnPenaltyBP: 300}}
 }
 
 // Normalise makes nil slices empty so a loaded file and a fresh book behave alike.
