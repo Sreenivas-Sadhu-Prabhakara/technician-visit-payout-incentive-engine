@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Technician Visit Payout &amp; Incentive Engine · Open MSME</title>
+<meta name="description" content="A free, offline tool that works out each field technician's monthly pay from your own versioned pay rules — visit rates by job type, distance slabs, parts and AMC commission, callback and no-show penalties — and prints a slip that shows how every line was worked out.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Technician Payouts <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service · India and the Philippines</p>
+    <h1>Technician visit payout and incentive engine</h1>
+    <p class="lede">Technician pay mixes base pay, per-visit rates, distance, commission on parts and AMC sales, and penalties for callbacks and no-shows. In a spreadsheet one wrong cell starts a dispute. This tool works the month out from the jobs actually closed, under the rules that were in force when each job was done, and prints a slip the technician can check line by line.</p>
+    <div class="who">
+      <span class="pill">AC, appliance, solar, pest-control and repair firms</span>
+      <span class="pill">Your own pay rules, versioned</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p><strong>You write the pay rules.</strong> Visit pay for each job type, distance slabs (each slab pays a flat amount up to and including its limit, plus an optional rate per km past the top slab), commission percentages on parts and AMC contracts sold, a callback penalty with its window in days, a no-show penalty, and each technician's monthly base pay. Nothing is pre-filled: every figure is your firm's.</p>
+    <p><strong>Rules are versioned, never edited.</strong> A change is a new version with the date it takes effect. A job is priced by the version in force on the day it closed, so raising the installation rate in December does not quietly reprice November. If a new version would change a slip already issued, the tool names that slip and asks before saving.</p>
+    <p><strong>You record each closed job.</strong> Ticket number, technician, job type, date closed, km, parts and AMC sold, or that the technician did not turn up. A job number that matches one already recorded, ignoring case, spaces and punctuation, is refused, so J-101 and j101 cannot both be paid. A saved job is never edited: a correction is a new entry that names the one it replaces and why, and the original stays in the log.</p>
+    <p><strong>Callbacks land on the right person.</strong> The penalty is charged to the technician who closed the original job, in the month the callback came in, if it came within the window of the rules that governed that job, and only once per job. Callbacks outside the window, or a second callback on the same job, are listed on the slip with the reason they carry no penalty.</p>
+    <p><strong>The slip shows its working.</strong> Each line says what it is for, how it was worked out ("27.4 km is past the top slab (up to 25.0 km, 120.00) by 2.4 km; 2.4 km x 10.00 per km = 24.00") and which rules version set the rate. A job the rules cannot price makes the slip <em>incomplete</em> and it cannot be issued; it is never counted as zero. Issuing freezes a copy; a later job, correction or rule change shows on the slip as a change, with the difference, until a revised slip is issued.</p>
+
+    <h2>A worked example (made up)</h2>
+    <p>Rules from 1 December: AC Installation 450, AC Service 200, Repair 300; distance up to 5 km pays 0, up to 12 km pays 50, up to 25 km pays 120, then 10 per km past 25; parts commission 4%, AMC 8%; callback penalty 150 within 10 days; no-show penalty 250; base pay 9,500. In December one technician:</p>
+    <ol>
+      <li>Closes D-201, an installation, 8.3 km, parts sold 2,340.50: 450 + 50 + 4% of 2,340.50 = 93.62, so <strong>593.62</strong>.</li>
+      <li>Closes D-202, a service, 27.4 km, AMC sold 4,999: 200 + (120 + 2.4 km x 10 = 144) + 8% of 4,999 = 399.92, so <strong>743.92</strong>.</li>
+      <li>Fails to turn up for D-203: <strong>−250</strong>.</li>
+      <li>Gets a callback on D-201 exactly 10 days after closing it, the edge of the window: <strong>−150</strong>.</li>
+    </ol>
+    <p>Earnings 9,500 + 593.62 + 743.92 = 10,837.54; penalties 400; net pay <strong>10,437.54</strong>. If D-202's distance is later corrected to 24.0 km, it falls in the up-to-25 km slab and pays 120 instead of 144: the issued slip then reads "changed by −24.00" until a revised slip is issued.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre tabindex="0">git clone https://github.com/sreenivas-sadhu-prabhakara/technician-visit-payout-incentive-engine
+cd technician-visit-payout-incentive-engine
+go build -o technician-visit-payout-incentive-engine .
+./technician-visit-payout-incentive-engine
+
+# a different port or data file
+./technician-visit-payout-incentive-engine -addr 127.0.0.1:8137 -data ~/payouts.json
+
+# the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address only. Add your technicians, record your pay rules, then record jobs as they close.</p>
+
+    <h2>What it stores, and who can read it</h2>
+    <p>One JSON file at the path given by <code>-data</code>, shown in the interface. It holds technician names and their pay, which is personal financial information. It is written with owner-only permissions (readable by the account that runs the tool, and by an administrator of the machine), written atomically, and an empty or damaged file is refused rather than opened as a blank book. The tool makes no outbound network call of any kind.</p>
+
+    <h2>Penalties and wage law</h2>
+    <div class="note">
+      <p>The tool flags a slip whose penalties exceed a share of earnings that you set, 50% by default. That default is there because, for an employee in India, the <a href="https://www.advocatekhoj.com/library/bareacts/codeonwages/18.php">Code on Wages, 2019, section 18(3)</a> caps all deductions in a wage period at fifty per cent of the wages. In the Philippines the Labor Code (Article 113, as commonly cited) forbids deductions from an employee's wages except in the cases it lists, so a callback penalty may not be deductible from wages at all. Whether either applies depends on whether the technician is an employee or a contractor, which this tool does not decide. Check current rules with your adviser.</p>
+    </div>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not check your rates against minimum wage law, and does not work out PF, ESI, SSS, PhilHealth, Pag-IBIG, professional tax or income tax. The slip is not a statutory wage slip.</li>
+      <li>It does not prorate base pay for part months, and it pays commission on the amount you type, whether or not the customer has paid.</li>
+      <li>It does not carry a negative month forward, and does not record payment of the slip.</li>
+      <li>It does not send slips to technicians. Print or show the slip yourself.</li>
+    </ul>
+    <p>For the visit itself, see the sibling tools <a href="https://sreenivas-sadhu-prabhakara.github.io/geo-tagged-visit-proof/">Geo-Tagged Visit Proof</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/doorstep-trust-otp-close/">Doorstep Trust &amp; OTP Close</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/service-van-parts-inventory/">Service-Van Parts Inventory</a> and <a href="https://sreenivas-sadhu-prabhakara.github.io/amc-renewal-revenue-engine/">AMC Renewal Revenue Engine</a>.</p>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Technician Visit Payout &amp; Incentive Engine · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Technician Payouts <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your pay records are stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service · India and the Philippines</p>
+    <h1>Technician visit payout and incentive engine</h1>
+    <p class="lede">Set your pay rules once: base pay, visit rates by job type, distance slabs, parts and AMC commission, callback and no-show penalties. Record each closed job, and every technician gets a slip that shows how each line was worked out and under which version of the rules.</p>
+    <div class="who">
+      <span class="pill">Service firms paying technicians per visit, per km and on commission</span>
+      <span class="pill">Your own pay rules, versioned</span>
+      <span class="pill">Runs on your machine, sends nothing</span>
+    </div>
+  </section>
+
+  <div class="siteline">
+    <div class="field">
+      <label for="month">Pay month <span class="hint">YYYY-MM; slips run by calendar month</span></label>
+      <div class="inp"><input type="month" id="month" placeholder="2026-11"></div>
+    </div>
+    <p class="hint today-line">Today on this machine: <strong id="today"></strong></p>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="month" aria-pressed="true">Month overview</button>
+    <button type="button" data-tab="slip" aria-pressed="false">Payout slip</button>
+    <button type="button" data-tab="job" aria-pressed="false">Record a job</button>
+    <button type="button" data-tab="callback" aria-pressed="false">Callbacks</button>
+    <button type="button" data-tab="log" aria-pressed="false">Job log</button>
+    <button type="button" data-tab="rules" aria-pressed="false">Pay rules</button>
+    <button type="button" data-tab="setup" aria-pressed="false">Technicians &amp; settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+  <div id="setup-steps"></div>
+
+  <!-- month overview -->
+  <section class="card panel" id="panel-month">
+    <h2>Every technician's pay for <span id="month-name"></span></h2>
+    <div class="counts" id="month-counts"></div>
+    <div id="month-problems"></div>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="month-table">
+        <thead><tr><th>Technician</th><th class="num">Jobs</th><th class="num">Earnings</th><th class="num">Penalties</th><th class="num">Net</th><th>State</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="month-empty" hidden>No technicians yet. Add them under Technicians &amp; settings, then record your pay rules.</p>
+    <p class="note">Totals are worked out again from the job log each time you look. A technician whose slip is marked <strong>incomplete</strong> has a job the rules cannot price; nothing about it is counted as zero.</p>
+  </section>
+
+  <!-- payout slip -->
+  <section class="card panel" id="panel-slip" hidden>
+    <h2 class="noprint">Payout slip</h2>
+    <div class="field noprint">
+      <label for="slip-tech">Technician</label>
+      <select id="slip-tech"></select>
+    </div>
+    <div id="slip"></div>
+    <div class="btnrow noprint">
+      <button type="button" class="btn primary" id="issue">Issue this slip</button>
+      <button type="button" class="btn ghost" id="print">Print</button>
+    </div>
+    <p class="note noprint">Issuing freezes a copy of the slip as it stands. If a job, a callback or a rule is recorded later that changes it, the slip says so here, with the difference, and you can issue a revised slip that names the one it replaces.</p>
+  </section>
+
+  <!-- record a job -->
+  <section class="card panel" id="panel-job" hidden>
+    <h2 id="job-title">Record a closed job</h2>
+    <div id="job-correcting"></div>
+    <form id="job-form" novalidate>
+      <div class="row2">
+        <div class="field">
+          <label for="job-id">Job or ticket number</label>
+          <div class="inp"><input type="text" id="job-id" autocomplete="off" placeholder="e.g. your ticket number"></div>
+        </div>
+        <div class="field">
+          <label for="job-tech">Technician who closed it</label>
+          <select id="job-tech"></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="job-type">Job type <span class="hint">from the rules in force today</span></label>
+          <select id="job-type"></select>
+        </div>
+        <div class="field">
+          <label for="job-closed">Closed on <span class="hint">the date the job was closed</span></label>
+          <div class="inp"><input type="date" id="job-closed"></div>
+        </div>
+      </div>
+      <div class="field check">
+        <input type="checkbox" id="job-noshow">
+        <label for="job-noshow">Technician no-show: did not attend. No visit, distance or commission is paid; the no-show penalty applies.</label>
+      </div>
+      <div class="row3" id="job-amounts">
+        <div class="field">
+          <label for="job-km">Distance, km <span class="hint">as your rule counts it</span></label>
+          <div class="inp has-suf"><input type="text" id="job-km" inputmode="decimal" placeholder="0"><span class="suf">km</span></div>
+        </div>
+        <div class="field">
+          <label for="job-parts">Parts sold <span class="hint">amount commission is paid on</span></label>
+          <div class="inp has-pre"><span class="pre cur"></span><input type="text" id="job-parts" inputmode="decimal" placeholder="0"></div>
+        </div>
+        <div class="field">
+          <label for="job-amc">AMC sold <span class="hint">amount commission is paid on</span></label>
+          <div class="inp has-pre"><span class="pre cur"></span><input type="text" id="job-amc" inputmode="decimal" placeholder="0"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="job-note">Note <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="job-note" autocomplete="off"></div>
+      </div>
+      <div class="field" id="job-reason-field" hidden>
+        <label for="job-reason">Why it is being corrected <span class="hint">kept beside the correction</span></label>
+        <div class="inp"><input type="text" id="job-reason" autocomplete="off"></div>
+      </div>
+      <div class="btnrow">
+        <button type="submit" class="btn primary" id="job-save">Save job</button>
+        <button type="button" class="btn ghost" id="job-cancel" hidden>Cancel correction</button>
+      </div>
+    </form>
+    <p class="note">Amounts: a comma is read only as a thousands separator (1,00,000 or 100,000); use a full stop for decimals. A job number that matches one already recorded, ignoring case, spaces and punctuation (J-101, j 101), is refused so it cannot be paid twice. Once saved, a job is never edited: correct it from the job log, which keeps the original.</p>
+  </section>
+
+  <!-- callbacks -->
+  <section class="card panel" id="panel-callback" hidden>
+    <h2>Record a customer callback</h2>
+    <p class="hint">A callback is the customer calling back about a job already closed. The penalty falls on the technician who closed the original job, in the month the callback came in, if it came within the callback window of the rules that governed that job. One penalty per job.</p>
+    <form id="cb-form" novalidate>
+      <div class="row2">
+        <div class="field">
+          <label for="cb-job">Original job number</label>
+          <div class="inp"><input type="text" id="cb-job" autocomplete="off" list="cb-jobs"></div>
+          <datalist id="cb-jobs"></datalist>
+        </div>
+        <div class="field">
+          <label for="cb-date">Callback came in on</label>
+          <div class="inp"><input type="date" id="cb-date"></div>
+        </div>
+      </div>
+      <p class="hint" id="cb-preview" aria-live="polite"></p>
+      <div class="field">
+        <label for="cb-note">What the customer reported <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="cb-note" autocomplete="off"></div>
+      </div>
+      <div class="btnrow"><button type="submit" class="btn primary">Save callback</button></div>
+    </form>
+  </section>
+
+  <!-- log -->
+  <section class="card panel" id="panel-log" hidden>
+    <h2>Job log, newest first</h2>
+    <p class="hint">Every job, callback, correction and void ever recorded. Nothing here is edited or deleted: a correction is a new entry that replaces the one it names, and a void is a new entry that cancels one. "Recorded" is when it was typed in; "Date" is the date it happened.</p>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="log-table">
+        <thead><tr><th>#</th><th>Recorded</th><th>What</th><th>Date</th><th>Detail</th><th>State</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="log-empty" hidden>Nothing recorded yet.</p>
+  </section>
+
+  <!-- rules -->
+  <section class="card panel" id="panel-rules" hidden>
+    <h2>Pay rules</h2>
+    <div id="rules-current"></div>
+    <h3 class="sub">Record a new version of the rules</h3>
+    <p class="hint">Rules are never edited. A change is a new version with the date it takes effect; jobs closed before that date keep the rules they were done under. Base pay for a month comes from the version in force on the 1st. If the change would alter a slip already issued, you are shown which before anything is saved.</p>
+    <form id="rules-form" novalidate>
+      <div class="row2">
+        <div class="field">
+          <label for="r-from">Takes effect from</label>
+          <div class="inp"><input type="date" id="r-from"></div>
+        </div>
+        <div class="field">
+          <label for="r-note">What changed <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="r-note" autocomplete="off"></div>
+        </div>
+      </div>
+      <fieldset>
+        <legend>Visit pay by job type</legend>
+        <div id="r-rates"></div>
+        <button type="button" class="btn ghost small" id="r-add-rate">Add a job type</button>
+      </fieldset>
+      <fieldset>
+        <legend>Distance slabs <span class="hint">each pays a flat amount for a distance up to and including its limit</span></legend>
+        <div id="r-slabs"></div>
+        <button type="button" class="btn ghost small" id="r-add-slab">Add a slab</button>
+        <div class="field">
+          <label for="r-beyond">Past the top slab: per km on the excess <span class="hint">0 pays nothing more</span></label>
+          <div class="inp has-pre"><span class="pre cur"></span><input type="text" id="r-beyond" inputmode="decimal"></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Commission and penalties</legend>
+        <div class="row2">
+          <div class="field">
+            <label for="r-parts">Parts commission</label>
+            <div class="inp has-suf"><input type="text" id="r-parts" inputmode="decimal"><span class="suf">%</span></div>
+          </div>
+          <div class="field">
+            <label for="r-amc">AMC commission</label>
+            <div class="inp has-suf"><input type="text" id="r-amc" inputmode="decimal"><span class="suf">%</span></div>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <label for="r-cbpen">Callback penalty</label>
+            <div class="inp has-pre"><span class="pre cur"></span><input type="text" id="r-cbpen" inputmode="decimal"></div>
+          </div>
+          <div class="field">
+            <label for="r-cbwin">Callback window, days</label>
+            <div class="inp"><input type="text" id="r-cbwin" inputmode="numeric"></div>
+          </div>
+          <div class="field">
+            <label for="r-noshow">No-show penalty</label>
+            <div class="inp has-pre"><span class="pre cur"></span><input type="text" id="r-noshow" inputmode="decimal"></div>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Monthly base pay <span class="hint">blank means no base pay; not prorated for part months</span></legend>
+        <div id="r-base"></div>
+      </fieldset>
+      <div id="rules-confirm"></div>
+      <div class="btnrow">
+        <button type="submit" class="btn primary">Save new rules</button>
+        <button type="button" class="btn ghost" id="r-prefill">Start from the rules in force today</button>
+      </div>
+    </form>
+    <h3 class="sub">Every version recorded</h3>
+    <div id="rules-history"></div>
+  </section>
+
+  <!-- setup -->
+  <section class="card panel" id="panel-setup" hidden>
+    <h2>Technicians</h2>
+    <form id="tech-form" class="inline" novalidate>
+      <div class="field">
+        <label for="tech-name">Add a technician <span class="hint">a name that matches one already listed, ignoring case and punctuation, is refused</span></label>
+        <div class="inp"><input type="text" id="tech-name" autocomplete="off"></div>
+      </div>
+      <button type="submit" class="btn primary">Add</button>
+    </form>
+    <ul class="techs" id="tech-list"></ul>
+
+    <h3 class="sub">Settings</h3>
+    <form id="settings-form" novalidate>
+      <div class="row3">
+        <div class="field">
+          <label for="s-firm">Firm name <span class="hint">printed on slips</span></label>
+          <div class="inp"><input type="text" id="s-firm" autocomplete="organization"></div>
+        </div>
+        <div class="field">
+          <label for="s-cur">Currency <span class="hint">fixed once rules exist</span></label>
+          <select id="s-cur">
+            <option value="INR">Indian rupee (₹)</option>
+            <option value="PHP">Philippine peso (₱)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="s-warn">Flag a slip when penalties exceed <span class="hint">% of earnings; 0 = off</span></label>
+          <div class="inp has-suf"><input type="text" id="s-warn" inputmode="decimal"><span class="suf">%</span></div>
+        </div>
+      </div>
+      <div class="btnrow"><button type="submit" class="btn primary">Save settings</button></div>
+    </form>
+    <p class="note">Why the flag defaults to 50%: for an employee in India, the Code on Wages, 2019, section 18(3), caps all deductions in a wage period at fifty per cent of the wages. In the Philippines, the Labor Code (Article 113 as commonly cited) forbids deductions from an employee's wages except in the cases it lists, so a penalty may not be deductible at all. Whether either applies depends on whether the technician is an employee or a contractor. This tool does not decide that: check current rules with your adviser.</p>
+    <p class="hint">Your data file: <code id="data-file-2"></code>. Anyone who can read that file on this machine can read every technician's pay. Back it up by copying it while the tool is stopped.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licence · nothing leaves this machine</span>
+    <span>Pay rules are your firm's own. This tool does not check them against labour law.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
