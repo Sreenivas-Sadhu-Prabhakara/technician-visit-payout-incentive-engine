@@ -97,3 +97,4 @@ code { font-family: var(--mono); font-size: .82em; word-break: break-all; }
   .slip-lines td, .slip-lines th { color: #000 !important; }
   .problem, .warnline { color: #000; border-left-color: #000; }
 }
+.foot a { text-decoration: underline; text-underline-offset: 3px; }
